@@ -1291,7 +1291,7 @@ sub isCUE {
 	my $pathOrObj = shift;
 	my $type      = shift;
 
-	return _isType($pathOrObj, 'cue', $type) || _isType($pathOrObj, 'fec', $type);
+	return _isType($pathOrObj, 'cue', $type) || _isType($pathOrObj, 'fec', $type) || _isType($pathOrObj, 'sec', $type);
 }
 
 sub isKnownType {
@@ -1323,7 +1323,7 @@ sub isContainer {
 	my $pathOrObj = shift;
 	my $type      = shift || _isContentTypeHelper($pathOrObj);
 
-	for my $testType (qw(cur fec)) {
+	for my $testType (qw(cur fec sec)) {
 
 		if ($type eq $testType) {
 			return 1;

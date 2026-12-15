@@ -48,7 +48,7 @@ sub parseList {
 	# Bug 9970, if a FLAC file has both an embedded cue sheet and an external
 	# cue sheet, scanner will try to scan the FLAC file as a cue sheet, resulting
 	# in reading the entire file into memory.
-	if ( $type eq 'fec' ) {
+	if ( $type eq 'fec' || $type eq 'sec' ) {
 		return wantarray ? () : undef;
 	}
 

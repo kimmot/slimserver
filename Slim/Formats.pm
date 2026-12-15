@@ -95,6 +95,11 @@ sub init {
 		$tagClasses{'ops'} = 'Slim::Formats::OggOpus';
 	}
 
+	if (Slim::Utils::Versions->compareVersions($Audio::Scan::VERSION, '1.15') >= 0
+		|| Audio::Scan->type_for('iso')) {
+		$tagClasses{'sacd'} = 'Slim::Formats::SACD';
+	}
+
 	$init = 1;
 
 	return 1;

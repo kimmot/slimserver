@@ -462,6 +462,7 @@ sub parse {
 	# not be in the cue sheet. Bug 2668
 	if (!$embedded && $filename) {
 
+		local $Slim::Formats::SACD::NO_VIRTUAL_TRACKS = 1;
 		my $tags = Slim::Formats->readTags($filename);
 
 		for my $file_attribute ( qw(CONTENT_TYPE ALBUMARTIST ARTIST ALBUM YEAR
@@ -498,6 +499,7 @@ sub parse {
 
 				main::INFOLOG && $log->info("Reading tags to get ending time of $file");
 
+				local $Slim::Formats::SACD::NO_VIRTUAL_TRACKS = 1;
 				my $tags = Slim::Formats->readTags($file);
 
 				$lastpos = $tags->{SECS};
@@ -580,6 +582,17 @@ sub parse {
 		}
 
 		Slim::Formats::sanitizeTagValues($track, $filename);
+	}
+
+	# For external CUE sheets referencing an SACD ISO, fill in any missing
+	# per-track metadata from the ISO while keeping CUE metadata at higher priority.
+	if ( !$embedded && $filename ) {
+		my $filepath = Slim::Utils::Misc::pathFromFileURL($filename);
+		if ( my $type = Slim::Music::Info::typeFromPath($filepath) ) {
+			if ( $type eq 'sacd' && Slim::Formats->loadTagFormatForType('sacd') ) {
+				Slim::Formats::SACD->mergeCueTracks($filepath, $tracks);
+			}
+		}
 	}
 
 	# Bug 8443, if no tracks contain a URI element, it's an invalid cue
@@ -665,6 +678,7 @@ sub read {
 
 			main::INFOLOG && $log->info("Creating new track for: $track->{'FILENAME'}");
 
+			local $Slim::Formats::SACD::NO_VIRTUAL_TRACKS = 1;
 			$basetrack = Slim::Schema->updateOrCreate({
 				'url'        => $track->{'FILENAME'},
 				'attributes' => {
