@@ -253,6 +253,42 @@ sub scanDirectory {
 			push @{$foundItems}, $_->{url};
 		}
 		elsif ($_->{type} =~ /playlist/) {
+			my $itemUrl  = $_->{url};
+			my $itemType = Slim::Music::Info::contentType($itemUrl) || '';
+
+			# Embedded-cue containers (SACD ISO 'sec', FLAC 'fec') store their
+			# virtual tracks as "<url>#<start>-<end>" in the tracks table.
+			# Never open and parse the binary media file as a text playlist.
+			if ( $itemType eq 'sec' || $itemType eq 'fec' || $itemType eq 'sacd' ) {
+				my $rs = Slim::Schema->search('Track', {
+					'url'     => { 'like' => $itemUrl . '#%' },
+					'virtual' => 1,
+				}, {
+					'order_by' => 'tracknum, id',
+				});
+
+				my @vtracks = $rs->all;
+
+				if ( !scalar @vtracks && Slim::Music::Info::isFileURL($itemUrl) ) {
+					Slim::Schema->updateOrCreate({
+						'url'      => $itemUrl,
+						'readTags' => 1,
+					});
+
+					@vtracks = Slim::Schema->search('Track', {
+						'url'     => { 'like' => $itemUrl . '#%' },
+						'virtual' => 1,
+					}, {
+						'order_by' => 'tracknum, id',
+					})->all;
+				}
+
+				if ( scalar @vtracks ) {
+					push @{$foundItems}, @vtracks;
+				}
+				next;
+			}
+
 			my $playlist = Slim::Schema->updateOrCreate({
 				'url'        => Slim::Utils::Misc::fileURLFromPath($url),
 				'readTags'   => 1,

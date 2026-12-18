@@ -26,7 +26,18 @@ my $prefs = preferences('server');
 sub tracks {
 	my $self = shift;
 	my $library_id = shift;
-	
+
+	if ( $self->content_type && ($self->content_type eq 'sec' || $self->content_type eq 'fec') ) {
+		my $rs = Slim::Schema->search('Track', {
+			'me.url'     => { 'like' => $self->url . '#%' },
+			'me.virtual' => 1,
+		}, {
+			'order_by' => 'me.tracknum, me.id',
+		});
+
+		return wantarray ? $rs->all : $rs;
+	}
+
 	return Slim::Schema->rs('PlaylistTrack')->getTracks($self->id, $library_id);
 }
 
